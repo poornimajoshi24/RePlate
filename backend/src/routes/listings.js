@@ -1,28 +1,18 @@
 import { Router } from 'express';
-import crypto from 'node:crypto';
+import Listing from '../models/Listing.js';
 
 const router = Router();
 
-// In-memory store: lives only as long as the process. Deliberately temporary (Day 1).
-const listings = [];
-
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
+  const listings = await Listing.find();
   res.status(200).json(listings);
 });
 
-// No validation yet: deliberately accepts any body (Day 1).
-router.post('/', (req, res) => {
+// No validation yet: deliberately accepts any body (Day 2).
+router.post('/', async (req, res) => {
   const { foodName, quantity, unit } = req.body;
 
-  const listing = {
-    id: crypto.randomUUID(),
-    foodName,
-    quantity,
-    unit,
-    createdAt: new Date().toISOString(),
-  };
-
-  listings.push(listing);
+  const listing = await Listing.create({ foodName, quantity, unit });
   res.status(201).json(listing);
 });
 
