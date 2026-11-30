@@ -1,15 +1,23 @@
 import express from 'express';
-import listingsRouter from './routes/listings.js';
+import listingRouter from './routes/listing.routes.js';
+import { notFound } from './middlewares/notFound.js';
+import { errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
 
-// Parses JSON request bodies into req.body (only when Content-Type is application/json)
+// 1. Body parser. Must run BEFORE the routes, otherwise req.body is undefined.
 app.use(express.json());
 
+// 2. Routes
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
+app.use('/api/listings', listingRouter);
 
-app.use('/api/listings', listingsRouter);
+// 3. Nothing matched -> 404 (runs only if no route above sent a response)
+app.use(notFound);
+
+// 4. Central error handler. Must be LAST and must have 4 parameters.
+app.use(errorHandler);
 
 export default app;

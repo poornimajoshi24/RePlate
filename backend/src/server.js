@@ -1,8 +1,9 @@
 import app from './app.js';
 import { connectDB } from './config/db.js';
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
+// Fail fast: if the database is unreachable there is no point accepting requests.
 try {
   await connectDB();
 } catch (err) {
@@ -15,5 +16,5 @@ app.listen(PORT, (err) => {
     console.error(`Failed to start on port ${PORT}:`, err.message);
     process.exit(1);
   }
-  console.log(`AnnaSetu API listening on http://localhost:${PORT}`);
+  console.log(`RePlate API listening on http://localhost:${PORT}`);
 });
