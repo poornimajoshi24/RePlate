@@ -1,31 +1,29 @@
-# AnnaSetu Journey: Progress Log
+# RePlate: Progress Log
 
-> Start every mentor session with: "Read docs/journey/PROGRESS.md and continue the journey."
+> New Claude session? Say: "Read docs/journey/PROGRESS.md and continue from the next day."
 
-## Key dates
-- Accenture drive: **28 Oct 2026**
-- End-sem exams: **8 Nov – 2 Dec 2026** (maintenance mode)
-- Dev machine: macOS
+## Key facts
+- Vacation build: **1 Dec 2026 → ~10 Jan 2027**, project slot **3:30–6:30 PM**, Sunday light
+- Dev machine: macOS · Node 22 · MongoDB Atlas · repo: github.com/poornimajoshi24/RePlate
+- Port **5001** (5000 is taken by AirPlay on macOS)
+- Depth level (stated 30 Nov): know **what + why** of every part well enough for interviews; breadth over textbook depth
 
-## Diagnostic (Day 1, 2 Oct)
-| Topic | Result |
-|---|---|
-| HTTP status codes | Didn't know |
-| HTTP methods | Knew POST = create; idempotency unknown |
-| Statelessness | Didn't know |
-| Event loop (async JS) | Didn't know |
-| Express middleware / `next()` | Didn't know |
-| Async errors in Express | Didn't know |
-| Embed vs reference (MongoDB) | Not answered |
-| Race condition (double claim) | Not answered |
+## Before the break (Oct)
+| When | What | Status |
+|---|---|---|
+| 2 Oct | Roadmap + diagnostic | HTTP codes, event loop, middleware, async errors: didn't know. Start from foundations |
+| 6 Oct | Express server, in-memory listings API, `app.js`/`server.js` split | done |
+| 7 Oct | MongoDB via Mongoose: Listing model, `connectDB` fail-fast, `.env.example` | done (was on an unpushed branch) |
+| 8 Nov–30 Nov | End-sems, paused | — |
 
-**Calibration:** start from true foundations. HTTP → Node/event loop → Express → MongoDB, one idea per session.
-Teach with analogies first, then terms. Check understanding with small questions before moving on.
+## 30 Nov: cleanup
+- Merged unpushed `feature/day2-mongodb` + docs branch into `main`
+- New 6-week plan (ROADMAP Rev 2)
 
 ## Days
-| Day | Date | Topic | Status | Weak spots to revisit |
+| Day | Date | Topic | Status | Weak spots |
 |---|---|---|---|---|
-| 1 | 2 Oct | HTTP basics: request/response, methods, status codes, idempotency, statelessness. First tiny Express server | in progress | — |
+| 1 | Tue 1 Dec | Re-entry + layered architecture (routes → controllers → services → models) + central error handling + schema validation | built, to learn | — |
 
 ## Next up
-- Day 2: How Node runs your code (event loop: sync vs async), then Express middleware & `next()`
+- Day 2 (Wed 2 Dec): listing lifecycle: update/cancel, status state machine, expiry time, filters + pagination
