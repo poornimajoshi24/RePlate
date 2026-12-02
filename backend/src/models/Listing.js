@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
+import { LISTING_STATUSES, STATUS } from '../domain/listingStatus.js';
 
 export const LISTING_UNITS = ['plates', 'servings', 'kg', 'litres', 'packets'];
-export const LISTING_STATUSES = ['AVAILABLE', 'CLAIMED', 'PICKED_UP', 'EXPIRED', 'CANCELLED'];
+export { LISTING_STATUSES };
 
 // The schema is the last line of defence: even if a bug skips other checks,
 // MongoDB never stores a listing without a food name or with quantity 0.
@@ -14,7 +15,17 @@ const listingSchema = new mongoose.Schema(
       enum: { values: LISTING_UNITS, message: `unit must be one of: ${LISTING_UNITS.join(', ')}` },
       default: 'servings',
     },
-    status: { type: String, enum: LISTING_STATUSES, default: 'AVAILABLE' },
+    status: { type: String, enum: LISTING_STATUSES, default: STATUS.AVAILABLE },
+    // Cooked food is only safe for a few hours, so every listing must say until when.
+    expiresAt: {
+      type: Date,
+      required: [true, 'expiresAt is required (ISO date, e.g. 2026-12-02T20:00:00+05:30)'],
+      validate: {
+        // No `this` here on purpose: in update queries `this` is the query, not the document.
+        validator: (value) => value.getTime() > Date.now(),
+        message: 'expiresAt must be in the future',
+      },
+    },
   },
   { timestamps: true } // adds createdAt / updatedAt automatically
 );

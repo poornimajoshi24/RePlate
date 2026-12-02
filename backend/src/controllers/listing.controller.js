@@ -5,8 +5,8 @@ import * as listingService from '../services/listing.service.js';
 // so there is no try/catch here.
 
 export async function getListings(req, res) {
-  const listings = await listingService.getAllListings();
-  res.status(200).json({ success: true, count: listings.length, data: listings });
+  const { listings, pagination } = await listingService.getListings(req.query);
+  res.status(200).json({ success: true, count: listings.length, pagination, data: listings });
 }
 
 export async function getListingById(req, res) {
@@ -17,4 +17,14 @@ export async function getListingById(req, res) {
 export async function createListing(req, res) {
   const listing = await listingService.createListing(req.body);
   res.status(201).json({ success: true, data: listing });
+}
+
+export async function updateListing(req, res) {
+  const listing = await listingService.updateListing(req.params.id, req.body);
+  res.status(200).json({ success: true, data: listing });
+}
+
+export async function cancelListing(req, res) {
+  const listing = await listingService.cancelListing(req.params.id);
+  res.status(200).json({ success: true, data: listing });
 }
