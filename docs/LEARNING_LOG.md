@@ -7,3 +7,57 @@
 - How I fixed it:
 - Interview answer in my own words:
 -->
+DAY 1: Request Lifecycle, Layered Architecture & Central Error Handling
+Status: Completed
+Recall Score: 5/5
+1. What I learned
+
+Understood the Express request lifecycle: Middleware → Routes → Controllers → Services → Models → MongoDB.
+Routes map HTTP methods and URLs to controller functions.
+Controllers handle HTTP requests and responses using req and res.
+Services contain reusable business logic and should not depend on Express.
+
+Models define document structure, schema rules and database operations through Mongoose.
+
+Important technical concepts
+
+Middleware execution order and next().
+express.json() parses incoming JSON request bodies.
+Express 5 automatically forwards rejected promises from async route handlers.
+Error-handling middleware requires four parameters: (err, req, res, next).
+AppError handles intentional application errors.
+Mongoose ValidationError and CastError.
+Mass-assignment protection through explicit field selection.
+HTTP status codes:
+400: Invalid client request.
+404: Requested resource not found.
+500: Unexpected server-side error.
+Separation of app.js and server.js for easier testing and startup management.
+
+Fail-fast database connection principle.
+
+Practical debugging
+
+Moved express.json() below routes and observed a 500 error because req.body was undefined.
+Removed the fourth error-handler parameter and observed Express's default error response instead of our custom JSON.
+
+Passed the entire request body to Listing.create() and explored the mass-assignment vulnerability.
+
+Interview preparation
+Practised explaining:
+
+Complete backend request lifecycle.
+Why controllers and services are separate.
+
+Centralized error handling and HTTP 400, 404 and 500.
+
+Self-assessment
+Recall questions: 5/5
+Areas to revisit:
+
+Practically verify fail-fast MongoDB connection using server.js.
+Revisit error propagation and middleware ordering.
+Restore and verify all intentionally modified code.
+
+Final takeaway
+I learned that good backend architecture is not just about making APIs work. It is about separating responsibilities, protecting business rules, handling failures predictably and writing reusable code.
