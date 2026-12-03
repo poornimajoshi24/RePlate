@@ -26,6 +26,10 @@ const listingSchema = new mongoose.Schema(
         message: 'expiresAt must be in the future',
       },
     },
+    // Set ONLY by the claim action, never by create/edit. Just a name for now;
+    // on Day 5 (auth) this becomes the id of the logged-in NGO user.
+    claimedBy: { type: String, trim: true, maxlength: 100 },
+    claimedAt: { type: Date },
   },
   { timestamps: true } // adds createdAt / updatedAt automatically
 );

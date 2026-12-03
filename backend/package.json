@@ -4,7 +4,8 @@
   "description": "",
   "scripts": {
     "start": "node --env-file=.env src/server.js",
-    "dev": "node --env-file=.env --watch src/server.js"
+    "dev": "node --env-file=.env --watch src/server.js",
+    "race": "node scripts/race-claim.js"
   },
   "keywords": [],
   "author": "",

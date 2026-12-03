@@ -6,7 +6,7 @@
 //      ├──cancel──▶ CANCELLED (final) ◀──cancel──┘
 //      └──time runs out──▶ EXPIRED (final)
 //
-// Claim and pickup get their endpoints on Day 3 and Day 19; the rules already live here.
+// Claim got its endpoint on Day 3; pickup comes on Day 19. The rules already live here.
 
 import { AppError } from '../utils/AppError.js';
 
@@ -37,4 +37,12 @@ export function assertTransition(from, to) {
   if (!canTransition(from, to)) {
     throw new AppError(`Cannot change listing status from ${from} to ${to}`, 409);
   }
+}
+
+// Reverse lookup: which statuses are allowed to move INTO `to`?
+// e.g. statusesThatCanMoveTo(CLAIMED) -> [AVAILABLE]
+// Used to build atomic database filters straight from the table above, so the
+// rules are never copied into a second place.
+export function statusesThatCanMoveTo(to) {
+  return Object.keys(ALLOWED_TRANSITIONS).filter((from) => ALLOWED_TRANSITIONS[from].includes(to));
 }

@@ -9,5 +9,6 @@ router.get('/:id', listingController.getListingById);
 router.post('/', listingController.createListing);
 router.patch('/:id', listingController.updateListing); // edit details (only while AVAILABLE)
 router.patch('/:id/cancel', listingController.cancelListing); // lifecycle action, not a DELETE
+router.patch('/:id/claim', listingController.claimListing); // body: { claimedBy }. Atomic: only one NGO can win
 
 export default router;

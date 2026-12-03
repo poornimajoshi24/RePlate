@@ -1,6 +1,11 @@
 import Listing, { LISTING_UNITS } from '../models/Listing.js';
 import { AppError } from '../utils/AppError.js';
-import { STATUS, LISTING_STATUSES, assertTransition } from '../domain/listingStatus.js';
+import {
+  STATUS,
+  LISTING_STATUSES,
+  canTransition,
+  statusesThatCanMoveTo,
+} from '../domain/listingStatus.js';
 
 // Services = business logic. They never touch req/res, so the same functions can later
 // be called by a background job or an AI feature, and can be tested without HTTP.
@@ -94,7 +99,7 @@ const EDITABLE_FIELDS = ['foodName', 'quantity', 'unit', 'expiresAt'];
 
 export async function updateListing(id, body = {}) {
   // Same idea as create: copy only allowed fields. `status` is NOT editable here;
-  // status changes only through lifecycle actions like cancel (and claim on Day 3).
+  // status changes only through lifecycle actions like claim and cancel.
   const updates = {};
   for (const field of EDITABLE_FIELDS) {
     if (body[field] !== undefined) updates[field] = body[field];
@@ -120,11 +125,50 @@ export async function updateListing(id, body = {}) {
   throw new AppError(`Only AVAILABLE listings can be edited (this one is ${existing.status})`, 409);
 }
 
-export async function cancelListing(id) {
-  const listing = await getListingById(id); // 404 if missing, already lazily expired
-  assertTransition(listing.status, STATUS.CANCELLED); // 409 if the move is illegal
+// ─── Lifecycle actions (Day 3) ──────────────────────────────────────────────
+//
+// THE RACE (why this exists): two NGOs press "Claim" on the same listing at the same time.
+// The old way was READ, CHECK, WRITE in three steps:
+//   NGO A reads  -> AVAILABLE ✓          NGO B reads  -> AVAILABLE ✓   (A hasn't written yet)
+//   NGO A writes -> CLAIMED by A          NGO B writes -> CLAIMED by B  (overwrites A!)
+// Both got "200 OK", both send a van, only one finds food. This is a "check-then-act" race.
+//
+// THE FIX: put the check INSIDE the write. findOneAndUpdate({ _id, status: AVAILABLE }, ...)
+// is ONE operation; MongoDB applies it to a single document atomically. If 10 requests arrive
+// together, the first one changes the status, and for the other 9 the filter no longer matches.
+// So exactly one wins. No locks, no transactions needed for a single document.
 
-  listing.status = STATUS.CANCELLED;
-  // Only validate what we changed, so old listings saved before expiresAt existed still work.
-  return listing.save({ validateModifiedOnly: true });
+async function changeStatusAtomically(id, to, action, extraFields = {}) {
+  await expireOverdueListings();
+
+  const updated = await Listing.findOneAndUpdate(
+    // "Only if its CURRENT status is one that is allowed to move to `to`" (from the state machine)
+    { _id: id, status: { $in: statusesThatCanMoveTo(to) } },
+    { $set: { status: to, ...extraFields } },
+    { new: true, runValidators: true }
+  );
+  if (updated) return updated;
+
+  // No match. Find out WHY, only to send the right error. This second read decides nothing.
+  const existing = await Listing.findById(id);
+  if (!existing) throw new AppError('Listing not found', 404);
+  if (!canTransition(existing.status, to)) {
+    throw new AppError(`Cannot ${action}: this listing is ${existing.status}`, 409);
+  }
+  // Status changed between our two queries (someone else just acted). Still a conflict.
+  throw new AppError('Listing changed while we were updating it. Please try again.', 409);
+}
+
+export async function claimListing(id, body = {}) {
+  const claimedBy = typeof body.claimedBy === 'string' ? body.claimedBy.trim() : '';
+  if (!claimedBy) {
+    throw new AppError('claimedBy is required (name of the NGO claiming this food)', 400);
+  }
+  return changeStatusAtomically(id, STATUS.CLAIMED, 'claim', { claimedBy, claimedAt: new Date() });
+}
+
+export async function cancelListing(id) {
+  // Day 2 version was read -> check -> save (same race as claim: an NGO could claim
+  // between our read and our save, and the cancel would silently undo their claim).
+  return changeStatusAtomically(id, STATUS.CANCELLED, 'cancel');
 }

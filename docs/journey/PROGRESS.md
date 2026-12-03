@@ -25,6 +25,7 @@
 |---|---|---|---|---|
 | 1 | Tue 1 Dec | Re-entry + layered architecture (routes → controllers → services → models) + central error handling + schema validation | done (log committed) | fail-fast DB check still to verify; error propagation + middleware order to revisit |
 | 2 | Wed 2 Dec | Listing lifecycle: state machine (409), required `expiresAt` + lazy expiry, PATCH edit (atomic, AVAILABLE only), PATCH cancel (soft delete), filters + whitelisted sort + offset pagination | done (log committed) | PATCH curls first failed because `$ID` was unset (new-tab variable); learned curl anatomy + reading JSON responses |
+| 3 | Thu 3 Dec | Atomic claim: `PATCH /:id/claim` via one conditional `findOneAndUpdate` (`changeStatusAtomically`, filter built from the state machine), cancel made atomic too, `claimedBy`/`claimedAt`, `npm run race` script | built (verified on a fake DB: 1 winner of 10; broken version 10 winners). Waiting for her Atlas run + breaks | — |
 
 ## Next up
-- Day 3 (Thu 3 Dec): atomic claim. Two NGOs claim the same listing at once: show the race with read-then-save, fix it with a conditional atomic update (also make cancel atomic)
+- Day 4 (Fri 4 Dec): tests with Jest + Supertest + in-memory MongoDB. The Day 3 race becomes an automatic test.
