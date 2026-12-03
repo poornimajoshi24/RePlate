@@ -24,7 +24,7 @@
 | Day | Date | Topic | Status | Weak spots |
 |---|---|---|---|---|
 | 1 | Tue 1 Dec | Re-entry + layered architecture (routes → controllers → services → models) + central error handling + schema validation | done (log committed) | fail-fast DB check still to verify; error propagation + middleware order to revisit |
-| 2 | Wed 2 Dec | Listing lifecycle: state machine (409), required `expiresAt` + lazy expiry, PATCH edit (atomic, AVAILABLE only), PATCH cancel (soft delete), filters + whitelisted sort + offset pagination | built, to learn | — |
+| 2 | Wed 2 Dec | Listing lifecycle: state machine (409), required `expiresAt` + lazy expiry, PATCH edit (atomic, AVAILABLE only), PATCH cancel (soft delete), filters + whitelisted sort + offset pagination | done (log committed) | PATCH curls first failed because `$ID` was unset (new-tab variable); learned curl anatomy + reading JSON responses |
 
 ## Next up
 - Day 3 (Thu 3 Dec): atomic claim. Two NGOs claim the same listing at once: show the race with read-then-save, fix it with a conditional atomic update (also make cancel atomic)

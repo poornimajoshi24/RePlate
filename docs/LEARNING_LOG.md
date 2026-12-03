@@ -61,3 +61,11 @@ Restore and verify all intentionally modified code.
 
 Final takeaway
 I learned that good backend architecture is not just about making APIs work. It is about separating responsibilities, protecting business rules, handling failures predictably and writing reusable code.
+
+## Day 2 — Listing Lifecycle & Pagination (2 Dec 2026)
+
+1. Implemented a State Machine to control valid listing status transitions using `canTransition()` and `assertTransition()`, with 409 Conflict for invalid transitions.
+2. Added `expiresAt` and lazy expiry using `updateMany()` to mark overdue AVAILABLE listings as EXPIRED.
+3. Implemented PATCH editing with mass-assignment protection, `findOneAndUpdate()` and `runValidators: true`; cancellation uses soft deletion.
+4. Implemented query validation, whitelisted filters and sorting, and offset pagination using `skip()` and `limit()`.
+5. Used `Promise.all()` to execute independent database queries concurrently; understood the limitations of offset pagination and lazy expiry.
