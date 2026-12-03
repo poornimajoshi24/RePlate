@@ -69,3 +69,11 @@ I learned that good backend architecture is not just about making APIs work. It 
 3. Implemented PATCH editing with mass-assignment protection, `findOneAndUpdate()` and `runValidators: true`; cancellation uses soft deletion.
 4. Implemented query validation, whitelisted filters and sorting, and offset pagination using `skip()` and `limit()`.
 5. Used `Promise.all()` to execute independent database queries concurrently; understood the limitations of offset pagination and lazy expiry.
+
+## Day 3 — Atomic Claim & Race Conditions (3 Dec 2026)
+
+1. Race condition: Multiple requests access or modify shared data concurrently, and the outcome depends on timing.
+2. Node.js: Single-threaded Node.js can experience races because asynchronous operations allow requests to overlap.
+3. Atomic claim: MongoDB's conditional `findOneAndUpdate()` performs compare-and-set on one document.
+4. Conflict handling: 404 means missing listing; 409 means an invalid state transition. Atomic cancellation prevents lost updates.
+5. Concurrency concepts: Single-document atomicity, optimistic vs pessimistic concurrency, transactions for multiple documents, and idempotency for retries.
