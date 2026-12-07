@@ -115,7 +115,7 @@ export async function updateListing(id, body = {}) {
   const updated = await Listing.findOneAndUpdate(
     { _id: id, status: STATUS.AVAILABLE },
     { $set: updates },
-    { new: true, runValidators: true } // return the new version; apply schema rules to updates too
+    { returnDocument: 'after', runValidators: true } // return the AFTER version; apply schema rules to updates too
   );
   if (updated) return updated;
 
@@ -145,7 +145,7 @@ async function changeStatusAtomically(id, to, action, extraFields = {}) {
     // "Only if its CURRENT status is one that is allowed to move to `to`" (from the state machine)
     { _id: id, status: { $in: statusesThatCanMoveTo(to) } },
     { $set: { status: to, ...extraFields } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   if (updated) return updated;
 
