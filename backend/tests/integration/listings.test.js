@@ -108,6 +108,20 @@ describe('GET /api/listings (filters + pagination)', () => {
     expect(res.body.pagination).toEqual({ page: 2, limit: 2, total: 5, totalPages: 3, hasNextPage: true });
     expect(res.body.data.every((l) => l.unit === 'kg')).toBe(true);
   });
+  
+  test('page after last page returns 200 with empty list', async () => {
+  // Arrange
+  await createListing();
+  await createListing();
+
+  // Act
+  const res = await request(app)
+    .get('/api/listings?page=3&limit=1');
+
+  // Assert
+  expect(res.status).toBe(200);
+  expect(res.body.data).toEqual([]);
+});
 
   test('sort=expiringSoon puts the most urgent food first', async () => {
     await createListing({ foodName: 'Later', expiresAt: hoursFromNow(5) });
