@@ -77,3 +77,13 @@ I learned that good backend architecture is not just about making APIs work. It 
 3. Atomic claim: MongoDB's conditional `findOneAndUpdate()` performs compare-and-set on one document.
 4. Conflict handling: 404 means missing listing; 409 means an invalid state transition. Atomic cancellation prevents lost updates.
 5. Concurrency concepts: Single-document atomicity, optimistic vs pessimistic concurrency, transactions for multiple documents, and idempotency for retries.
+
+## Day 5 — Auth: users, bcrypt, JWT (14 Dec 2026)
+
+1. `bcrypt.compare()` is needed instead of hashing again and comparing, because bcrypt adds a new random salt every time it hashes.
+2. `unique: true` creates a MongoDB unique index; it is not a normal Mongoose validator (duplicate → error 11000 → 409).
+3. Defense in depth: both `select: false` and a `toJSON` transform keep the password hash out of responses.
+4. The `protect` middleware puts the logged-in user on `req.user`, and `next()` passes control to the controller.
+5. Verifying the JWT alone is not enough: checking MongoDB means a deleted user's valid token is rejected.
+6. Practised finding security failures by breaking the auth logic on purpose and seeing the consequences.
+7. Connected auth with earlier topics: layered architecture, middleware, mass-assignment protection, database constraints and integration tests.
