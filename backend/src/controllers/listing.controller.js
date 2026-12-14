@@ -3,6 +3,7 @@ import * as listingService from '../services/listing.service.js';
 // Controllers = the HTTP layer. Read the request, call the service, send the response.
 // Express 5 catches errors thrown in async handlers and passes them to errorHandler,
 // so there is no try/catch here.
+// On protected routes `req.user` is the logged-in user, set by the `protect` middleware.
 
 export async function getListings(req, res) {
   const { listings, pagination } = await listingService.getListings(req.query);
@@ -15,7 +16,7 @@ export async function getListingById(req, res) {
 }
 
 export async function createListing(req, res) {
-  const listing = await listingService.createListing(req.body);
+  const listing = await listingService.createListing(req.body, req.user);
   res.status(201).json({ success: true, data: listing });
 }
 
@@ -30,6 +31,6 @@ export async function cancelListing(req, res) {
 }
 
 export async function claimListing(req, res) {
-  const listing = await listingService.claimListing(req.params.id, req.body);
+  const listing = await listingService.claimListing(req.params.id, req.user);
   res.status(200).json({ success: true, data: listing });
 }

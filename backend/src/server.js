@@ -1,13 +1,15 @@
 import app from './app.js';
 import { connectDB } from './config/db.js';
+import { assertJwtConfig } from './utils/jwt.js';
 
 const PORT = process.env.PORT || 5001;
 
 // Fail fast: if the database is unreachable there is no point accepting requests.
 try {
+  assertJwtConfig(); // no JWT_SECRET -> nobody could log in, so don't even start
   await connectDB();
 } catch (err) {
-  console.error('Failed to connect to MongoDB:', err.message);
+  console.error('Startup failed:', err.message);
   process.exit(1);
 }
 

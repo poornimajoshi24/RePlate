@@ -1,6 +1,34 @@
+import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../../src/app.js';
 import Listing from '../../src/models/Listing.js';
+
+// ─── Users (Day 5) ──────────────────────────────────────────────────────────
+
+let userCounter = 0;
+
+// Register a user THROUGH THE API and return { user, token }.
+// Every call gets a new email, so tests never collide on the unique index.
+export async function registerUser(role = 'PROVIDER', overrides = {}) {
+  userCounter += 1;
+  const body = {
+    name: `${role} user ${userCounter}`,
+    email: `user${userCounter}@test.com`,
+    password: 'password123',
+    role,
+    ...overrides,
+  };
+  const res = await request(app).post('/api/auth/register').send(body);
+  if (res.status !== 201) throw new Error(`registerUser failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return { user: res.body.data, token: res.body.token };
+}
+
+// The header every protected request needs:  .set(auth(token))
+export function auth(token) {
+  return { Authorization: `Bearer ${token}` };
+}
+
+// ─── Listings ───────────────────────────────────────────────────────────────
 
 // A date `hours` from now, as an ISO string (what a real client would send).
 export function hoursFromNow(hours) {
@@ -14,8 +42,10 @@ export function validListing(overrides = {}) {
 }
 
 // Create a listing THROUGH THE API (the same path a real provider uses) and return its body.
-export async function createListing(overrides = {}) {
-  const res = await request(app).post('/api/listings').send(validListing(overrides));
+// Pass a provider token to post as that provider; otherwise a fresh provider is registered.
+export async function createListing(overrides = {}, token) {
+  const providerToken = token ?? (await registerUser('PROVIDER')).token;
+  const res = await request(app).post('/api/listings').set(auth(providerToken)).send(validListing(overrides));
   if (res.status !== 201) throw new Error(`createListing failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.data;
 }
@@ -27,6 +57,7 @@ export async function createListing(overrides = {}) {
 export async function insertOverdueListing() {
   const now = new Date();
   const { insertedId } = await Listing.collection.insertOne({
+    provider: new mongoose.Types.ObjectId(), // some provider id; nobody logs in as them
     foodName: 'Old dal',
     quantity: 10,
     unit: 'servings',

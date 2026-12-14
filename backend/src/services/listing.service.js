@@ -89,10 +89,11 @@ export async function getListingById(id) {
   return listing;
 }
 
-export async function createListing({ foodName, quantity, unit, expiresAt }) {
+export async function createListing({ foodName, quantity, unit, expiresAt } = {}, user) {
   // Pick only the fields a provider is allowed to set. A client cannot send
   // { status: 'PICKED_UP' } and skip the lifecycle (mass-assignment protection).
-  return Listing.create({ foodName, quantity, unit, expiresAt });
+  // `provider` comes from the verified token, so nobody can post in someone else's name.
+  return Listing.create({ foodName, quantity, unit, expiresAt, provider: user._id });
 }
 
 const EDITABLE_FIELDS = ['foodName', 'quantity', 'unit', 'expiresAt'];
@@ -159,12 +160,10 @@ async function changeStatusAtomically(id, to, action, extraFields = {}) {
   throw new AppError('Listing changed while we were updating it. Please try again.', 409);
 }
 
-export async function claimListing(id, body = {}) {
-  const claimedBy = typeof body.claimedBy === 'string' ? body.claimedBy.trim() : '';
-  if (!claimedBy) {
-    throw new AppError('claimedBy is required (name of the NGO claiming this food)', 400);
-  }
-  return changeStatusAtomically(id, STATUS.CLAIMED, 'claim', { claimedBy, claimedAt: new Date() });
+export async function claimListing(id, user) {
+  // Day 3: the client TYPED a name in the body ({ claimedBy: "Robin Hood Army" }), so anyone
+  // could claim as anyone. Day 5: the claimer is whoever the token says, and the body is ignored.
+  return changeStatusAtomically(id, STATUS.CLAIMED, 'claim', { claimedBy: user._id, claimedAt: new Date() });
 }
 
 export async function cancelListing(id) {

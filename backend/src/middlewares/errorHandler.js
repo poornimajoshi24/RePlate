@@ -19,6 +19,12 @@ export function errorHandler(err, req, res, next) {
     return res.status(400).json({ success: false, message: `Invalid ${err.path}: ${err.value}` });
   }
 
+  // Unique index refused a duplicate (e.g. an email that is already registered)
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyValue ?? {})[0] ?? 'value';
+    return res.status(409).json({ success: false, message: `${field} is already registered` });
+  }
+
   // Broken JSON body sent by the client
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ success: false, message: 'Malformed JSON body' });

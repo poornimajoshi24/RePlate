@@ -26,9 +26,12 @@ const listingSchema = new mongoose.Schema(
         message: 'expiresAt must be in the future',
       },
     },
-    // Set ONLY by the claim action, never by create/edit. Just a name for now;
-    // on Day 5 (auth) this becomes the id of the logged-in NGO user.
-    claimedBy: { type: String, trim: true, maxlength: 100 },
+    // Who posted it. Taken from the login token (req.user), never from the request body.
+    // ref: 'User' = "this id points to a document in the users collection".
+    provider: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: [true, 'provider is required'] },
+    // Set ONLY by the claim action, never by create/edit. Day 5: the logged-in user's id
+    // (it used to be a typed-in name, which anyone could fake).
+    claimedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     claimedAt: { type: Date },
   },
   { timestamps: true } // adds createdAt / updatedAt automatically

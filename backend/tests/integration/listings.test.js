@@ -1,9 +1,16 @@
-import { describe, test, expect, beforeAll, afterEach, afterAll } from '@jest/globals';
+import { describe, test, expect, beforeAll, beforeEach, afterEach, afterAll } from '@jest/globals';
 import request from 'supertest';
 import app from '../../src/app.js';
 import Listing from '../../src/models/Listing.js';
 import { startTestDB, clearTestDB, stopTestDB } from '../helpers/testDb.js';
-import { validListing, createListing, insertOverdueListing, hoursFromNow } from '../helpers/factories.js';
+import {
+  validListing,
+  createListing,
+  insertOverdueListing,
+  hoursFromNow,
+  registerUser,
+  auth,
+} from '../helpers/factories.js';
 
 // INTEGRATION tests: real HTTP request -> route -> controller -> service -> real (in-memory) MongoDB.
 // Supertest calls the Express `app` directly. No `npm run dev`, no port 5001, no curl.
@@ -12,6 +19,13 @@ import { validListing, createListing, insertOverdueListing, hoursFromNow } from 
 beforeAll(startTestDB);
 afterEach(clearTestDB);
 afterAll(stopTestDB);
+
+// Day 5: changing listings needs a login. Before every test, register a fresh provider.
+// (afterEach empties the DB, so the user from the previous test is gone.)
+let provider; // { user, token }
+beforeEach(async () => {
+  provider = await registerUser('PROVIDER');
+});
 
 describe('GET /api/health', () => {
   test('returns 200 ok', async () => {
@@ -29,7 +43,7 @@ describe('unknown routes and broken input', () => {
 
   test('malformed JSON body -> 400, not a crash', async () => {
     const res = await request(app)
-      .post('/api/listings')
+      .post('/api/listings').set(auth(provider.token))
       .set('Content-Type', 'application/json')
       .send('{"foodName": "Rajma",'); // cut-off JSON
     expect(res.status).toBe(400);
@@ -39,7 +53,7 @@ describe('unknown routes and broken input', () => {
 
 describe('POST /api/listings (create)', () => {
   test('valid body -> 201, saved as AVAILABLE', async () => {
-    const res = await request(app).post('/api/listings').send(validListing());
+    const res = await request(app).post('/api/listings').set(auth(provider.token)).send(validListing());
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
@@ -50,7 +64,7 @@ describe('POST /api/listings (create)', () => {
   });
 
   test('missing foodName and quantity 0 -> 400 with both messages', async () => {
-    const res = await request(app).post('/api/listings').send(validListing({ foodName: undefined, quantity: 0 }));
+    const res = await request(app).post('/api/listings').set(auth(provider.token)).send(validListing({ foodName: undefined, quantity: 0 }));
 
     expect(res.status).toBe(400);
     expect(res.body.message).toBe('Validation failed');
@@ -61,25 +75,39 @@ describe('POST /api/listings (create)', () => {
   });
 
   test('expiresAt in the past -> 400', async () => {
-    const res = await request(app).post('/api/listings').send(validListing({ expiresAt: hoursFromNow(-1) }));
+    const res = await request(app).post('/api/listings').set(auth(provider.token)).send(validListing({ expiresAt: hoursFromNow(-1) }));
     expect(res.status).toBe(400);
     expect(res.body.errors).toContain('expiresAt must be in the future');
   });
 
-  test('mass assignment: client cannot set status or claimedBy', async () => {
+  test('mass assignment: client cannot set status, claimedBy or provider', async () => {
     const res = await request(app)
-      .post('/api/listings')
-      .send(validListing({ status: 'PICKED_UP', claimedBy: 'Sneaky NGO' }));
+      .post('/api/listings').set(auth(provider.token))
+      .send(validListing({ status: 'PICKED_UP', claimedBy: '64b000000000000000000000', provider: '64b000000000000000000001' }));
 
     expect(res.status).toBe(201);
     expect(res.body.data.status).toBe('AVAILABLE');
     expect(res.body.data.claimedBy).toBeUndefined();
+    expect(res.body.data.provider).toBe(provider.user._id); // from the token, not the body
+  });
+
+  test('no token -> 401 and nothing is saved', async () => {
+    const res = await request(app).post('/api/listings').send(validListing());
+    expect(res.status).toBe(401);
+    expect(await Listing.countDocuments()).toBe(0);
+  });
+
+  test('reading stays public: GET works without a token', async () => {
+    await createListing({}, provider.token);
+    const res = await request(app).get('/api/listings');
+    expect(res.status).toBe(200);
+    expect(res.body.count).toBe(1);
   });
 });
 
 describe('GET /api/listings/:id', () => {
   test('existing id -> 200', async () => {
-    const listing = await createListing();
+    const listing = await createListing({}, provider.token);
     const res = await request(app).get(`/api/listings/${listing._id}`);
     expect(res.status).toBe(200);
     expect(res.body.data._id).toBe(listing._id);
@@ -144,55 +172,57 @@ describe('lazy expiry', () => {
     const get = await request(app).get(`/api/listings/${id}`);
     expect(get.body.data.status).toBe('EXPIRED');
 
-    const claim = await request(app).patch(`/api/listings/${id}/claim`).send({ claimedBy: 'Late NGO' });
+    const ngo = await registerUser('NGO');
+    const claim = await request(app).patch(`/api/listings/${id}/claim`).set(auth(ngo.token));
     expect(claim.status).toBe(409);
   });
 });
 
 describe('PATCH /api/listings/:id (edit)', () => {
   test('edits allowed fields while AVAILABLE', async () => {
-    const listing = await createListing();
-    const res = await request(app).patch(`/api/listings/${listing._id}`).send({ quantity: 25 });
+    const listing = await createListing({}, provider.token);
+    const res = await request(app).patch(`/api/listings/${listing._id}`).set(auth(provider.token)).send({ quantity: 25 });
     expect(res.status).toBe(200);
     expect(res.body.data.quantity).toBe(25);
   });
 
   test('status is not editable -> 400 "Nothing to update"', async () => {
-    const listing = await createListing();
-    const res = await request(app).patch(`/api/listings/${listing._id}`).send({ status: 'PICKED_UP' });
+    const listing = await createListing({}, provider.token);
+    const res = await request(app).patch(`/api/listings/${listing._id}`).set(auth(provider.token)).send({ status: 'PICKED_UP' });
     expect(res.status).toBe(400);
   });
 
   test('schema rules apply to edits too (runValidators)', async () => {
-    const listing = await createListing();
-    const res = await request(app).patch(`/api/listings/${listing._id}`).send({ quantity: 0 });
+    const listing = await createListing({}, provider.token);
+    const res = await request(app).patch(`/api/listings/${listing._id}`).set(auth(provider.token)).send({ quantity: 0 });
     expect(res.status).toBe(400);
   });
 
   test('cannot edit after it is claimed -> 409', async () => {
-    const listing = await createListing();
-    await request(app).patch(`/api/listings/${listing._id}/claim`).send({ claimedBy: 'Robin Hood Army' });
+    const listing = await createListing({}, provider.token);
+    const ngo = await registerUser('NGO');
+    await request(app).patch(`/api/listings/${listing._id}/claim`).set(auth(ngo.token));
 
-    const res = await request(app).patch(`/api/listings/${listing._id}`).send({ quantity: 3 });
+    const res = await request(app).patch(`/api/listings/${listing._id}`).set(auth(provider.token)).send({ quantity: 3 });
     expect(res.status).toBe(409);
   });
 });
 
 describe('PATCH /api/listings/:id/cancel', () => {
   test('AVAILABLE -> CANCELLED, then a second cancel -> 409', async () => {
-    const listing = await createListing();
+    const listing = await createListing({}, provider.token);
 
-    const first = await request(app).patch(`/api/listings/${listing._id}/cancel`);
+    const first = await request(app).patch(`/api/listings/${listing._id}/cancel`).set(auth(provider.token));
     expect(first.status).toBe(200);
     expect(first.body.data.status).toBe('CANCELLED');
 
-    const second = await request(app).patch(`/api/listings/${listing._id}/cancel`);
+    const second = await request(app).patch(`/api/listings/${listing._id}/cancel`).set(auth(provider.token));
     expect(second.status).toBe(409);
   });
 
   test('cancel is a soft delete: the document is still in the DB', async () => {
-    const listing = await createListing();
-    await request(app).patch(`/api/listings/${listing._id}/cancel`);
+    const listing = await createListing({}, provider.token);
+    await request(app).patch(`/api/listings/${listing._id}/cancel`).set(auth(provider.token));
     expect(await Listing.countDocuments()).toBe(1);
   });
 });

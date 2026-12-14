@@ -1,5 +1,6 @@
 import express from 'express';
 import listingRouter from './routes/listing.routes.js';
+import authRouter from './routes/auth.routes.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
@@ -12,6 +13,7 @@ app.use(express.json());
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
+app.use('/api/auth', authRouter);
 app.use('/api/listings', listingRouter);
 
 // 3. Nothing matched -> 404 (runs only if no route above sent a response)
