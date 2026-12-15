@@ -169,3 +169,20 @@ Context: `POST /api/auth/register` (name, email, password ≥ 8, role PROVIDER o
 Must-cover ideas: authentication vs authorization; 401 vs 403; hashing vs encryption; why plain SHA-256 is bad for passwords (fast, GPUs) and why bcrypt (slow on purpose, cost factor, salt built in, rainbow tables); what a salt is and why two users with the same password get different hashes; JWT structure (header.payload.signature, base64url, anyone can decode, nobody can edit without the secret); signing vs encrypting; why no secrets in the payload; `exp`/`iat`; stateless JWT vs server sessions (pros: scale, no session store; con: can't revoke early → short expiry, refresh tokens tomorrow); Bearer header; where the secret lives (.env, never in git or chats); user enumeration (same error message; one-line mention of timing differences); identity from token not body (link to mass assignment); unique index + 11000; `select: false`; NoSQL injection on login (`{ "$ne": null }`) and why we check `typeof`; fail-fast on missing secret.
 Breaks: (1) store the plain password instead of the hash, then check whether login still works, (2) remove `select: false` and the toJSON rule, (3) separate error messages for unknown email vs wrong password, (4) remove `protect` from the claim route only (what happens to `req.user`?), (5) think: a token is stolen at 4 PM: what can the thief do and until when, and what would stop them right now?
 Interview questions: (1) How does login work, from request to token? (2) How do you store passwords, why bcrypt not SHA-256 or encryption? (3) What is a JWT, can the user read it, can they change their role? (4) JWT vs sessions: which did you use and what's the downside? (5) 401 vs 403?
+
+
+Understood why bcrypt.compare() is necessary instead of re-hashing and directly comparing passwords: bcrypt generates a new random salt each time.
+
+Learned that unique: true creates a MongoDB unique index, not a normal Mongoose validator.
+
+Implemented defense in depth using both select: false and a toJSON transform to prevent password hash exposure.
+
+Understood how req.user makes the authenticated MongoDB user available to downstream controllers through middleware.
+
+Learned how next() passes control from authentication middleware to the actual route controller.
+
+Understood why JWT verification alone is insufficient: checking MongoDB ensures deleted users cannot continue using valid tokens.
+
+Practised identifying security failures by intentionally breaking authentication logic and understanding their consequences.
+
+Connected authentication concepts with previous backend topics: layered architecture, middleware, mass assignment protection, database constraints and automated integration testing.
