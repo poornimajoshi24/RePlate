@@ -68,3 +68,16 @@ export async function insertOverdueListing() {
   });
   return insertedId.toString();
 }
+
+// ─── Refresh-token cookie (Day 6) ───────────────────────────────────────────
+
+// Supertest gives us the raw Set-Cookie header lines. Pull out the refreshToken one.
+export function refreshCookieLine(res) {
+  return (res.headers['set-cookie'] ?? []).find((line) => line.startsWith('refreshToken='));
+}
+
+// "refreshToken=abc...; Path=/api/auth; HttpOnly; ..." -> "refreshToken=abc..."
+// (exactly what a browser would send back in its Cookie header)
+export function refreshCookie(res) {
+  return refreshCookieLine(res)?.split(';')[0];
+}

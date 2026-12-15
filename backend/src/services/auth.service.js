@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import User, { USER_ROLES } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
-import { signToken } from '../utils/jwt.js';
+import { issueTokens } from './token.service.js';
 
 // Cost factor 10 = bcrypt runs 2^10 rounds. Slow on purpose (~70 ms): fine for one login,
 // painful for an attacker trying billions of guesses on a stolen database.
@@ -28,7 +28,7 @@ export async function register(body = {}) {
   // Only these 4 fields are copied (mass-assignment protection, same idea as listings).
   // A duplicate email is rejected by the unique index -> error code 11000 -> 409 in errorHandler.
   const user = await User.create({ name, email, password: hash, role });
-  return { user, token: signToken(user) };
+  return { user, ...(await issueTokens(user)) }; // { user, accessToken, refreshToken }
 }
 
 export async function login(body = {}) {
@@ -47,5 +47,5 @@ export async function login(body = {}) {
     throw new AppError('Invalid email or password', 401);
   }
 
-  return { user, token: signToken(user) };
+  return { user, ...(await issueTokens(user)) }; // { user, accessToken, refreshToken }
 }

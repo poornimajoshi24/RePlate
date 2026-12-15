@@ -1,4 +1,5 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import listingRouter from './routes/listing.routes.js';
 import authRouter from './routes/auth.routes.js';
 import { notFound } from './middlewares/notFound.js';
@@ -8,6 +9,8 @@ const app = express();
 
 // 1. Body parser. Must run BEFORE the routes, otherwise req.body is undefined.
 app.use(express.json());
+// Reads the Cookie header into req.cookies (needed for the refresh token, Day 6).
+app.use(cookieParser());
 
 // 2. Routes
 app.get('/api/health', (req, res) => {
