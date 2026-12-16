@@ -144,3 +144,16 @@ Context: login and register now return the 15-minute access JWT in the JSON body
 
 Breaks: (1) `httpOnly: false`: which test fails, what can injected JS do with `document.cookie`? (2) also send `refreshToken` in the login JSON body, (3) remove `revokedAt: null` from the rotate filter, (4) logout only clears the cookie and doesn't revoke in the DB, (5) think: two tabs refresh at the same moment with the same cookie: what happens with reuse detection, how could the frontend avoid it? And: a token stolen at 4 PM: what can the thief do now compared to Day 5?
 Interview questions: (1) Why two tokens, why not one 7-day JWT? (2) Where do you store each token in the browser, why not localStorage? (3) How does logout work if JWTs are stateless, what still works after logout? (4) What are refresh token rotation and reuse detection? (5) Why SHA-256 for refresh tokens but bcrypt for passwords?
+
+
+
+
+Implemented refresh-token authentication using short-lived access JWTs and long-lived refresh tokens.
+
+Stored only SHA-256 hashes of refresh tokens in MongoDB, with TTL-based cleanup.
+
+Implemented atomic refresh-token rotation, reuse detection and token-family revocation.
+
+Configured httpOnly, secure, sameSite and path cookie flags, along with logout and logout-all.
+
+Tested token rotation, concurrent refresh requests, reuse detection and logout behaviour. All 96 tests pass.
