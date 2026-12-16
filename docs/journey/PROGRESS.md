@@ -3,7 +3,7 @@
 > New Claude session? Say: "Read docs/journey/PROGRESS.md and continue from the next day."
 
 ## Key facts
-- Build: **1 Dec 2026 → core + deploy by 30 Jan 2027** (buffer to 5 Feb), slot **Mon–Sat 3:30–6:30 PM** (3 hrs incl. side notes), **Sunday = catch-up only** (Rev 3, 14 Dec)
+- Build: **1 Dec 2026 → backend core by Sat 9 Jan 2027 (hard deadline)**, slot **Mon–Sat 6:00–8:30 PM** (2.5 hrs incl. side notes), **Sunday = leftovers + weekly quiz** (Rev 5, 16 Dec). AI/ML phase of RePlate (old Days 26–32, 35) from 10 Jan
 - Dev machine: macOS · Node 22 · MongoDB Atlas · repo: github.com/poornimajoshi24/RePlate
 - Port **5001** (5000 is taken by AirPlay on macOS)
 - Depth level (stated 30 Nov): know **what + why** of every part well enough for interviews; breadth over textbook depth
@@ -29,12 +29,16 @@
 | 4 | Mon 7 Dec | Automatic tests: Jest + Supertest + mongodb-memory-server. 54 tests (unit: state machine, parseListQuery; integration: every endpoint + Day 3 race as a test: 20 claims → 1×200). `new: true` → `returnDocument: 'after'` (Mongoose 9 deprecation, caught by the test run) | built + pushed; ran on her Mac; own pagination test (page past the end → 200, empty list) committed 14 Dec; breaks + learning log → Sunday 20 Dec | |
 | 5 | Mon 14 Dec | Auth: `User` model (unique email, `select: false` password, role PROVIDER/NGO), bcryptjs hash (cost 10), JWT (`sub`, `role`, 15 min), `protect` middleware → 401, `/api/auth/register`, `/login`, `/me`; listings: `provider` + `claimedBy` = user id from token, GET public, writes protected; 11000 → 409; fail-fast on missing JWT_SECRET. 78 tests | built by Claude; her run/breaks/log pending | |
 | 6 | Tue 15 Dec | Refresh tokens: `RefreshToken` model (SHA-256 hash, family, revokedAt, TTL index), httpOnly + sameSite strict + path `/api/auth` cookie (7 days), `POST /refresh` (atomic rotation + reuse detection → family revoked), `POST /logout` (204, no protect), `POST /logout-all` (protect). `cookie-parser`, `REFRESH_TOKEN_DAYS`. 96 tests | built by Claude; her run/breaks/log pending | |
+| 7 | Wed 16 Dec | Authorization: `ADMIN` role (no sign-up, `npm run make-admin -- <email>`), `restrictTo(...roles)` → 403 (post = PROVIDER, claim = NGO, edit = PROVIDER owner, cancel = owner or ADMIN), ownership inside the atomic filter (404 → 403 → 409, IDOR), helmet, CORS (`CLIENT_ORIGIN`, credentials), JSON body limit 10 kb → 413, login rate limit (`LOGIN_MAX_FAILS` per `LOGIN_WINDOW_MINUTES`, failures only → 429). 117 tests | built by Claude; her run/breaks/notes pending | |
+
+## 16 Dec: plan Rev 5
+- Internship running: slot moves to Mon–Sat 6:00–8:30 PM. Backend core (Days 7–25, 33, 34) must finish **Sat 9 Jan**; 21 days in 22 slots, spare on 9 Jan. No spill days; leftovers → that Sunday with the weekly quiz. Days 26–32 + 35 move to the AI/ML phase from 10 Jan.
 
 ## 14 Dec: plan Rev 3
 - New schedule from project instructions: Mon–Sat 3:30–6:30, Sunday catch-up only, core + deploy by 30 Jan. ROADMAP.md now has a dated day list (Day 5 → Day 35, finish 18 Jan at full pace).
 
 ## Next up
-- Day 5 on her side (if not finished): breaks 1–5 + commit her day-05.md notes.
-- Day 6 on her side: push, npm install, 96 green, curl cookie-jar flow, breaks 1–5, notes.
-- Sunday 20 Dec catch-up: Day 4 breaks 1–3 + learning log; answers to Day 3 break 4 (idempotency) and Day 4 break 5 (multi-server safety).
-- Day 7 (Wed 16 Dec): roles + ownership (403), helmet, CORS (credentials for the cookie), login rate limit. Every day adds tests; `npm test` stays green before committing.
+- Day 7 on her side: add the 3 new .env lines, `npm install`, 117 green, curl checks, breaks 1–4, notes, push.
+- Day 5/6 breaks if not finished → Sunday 20 Dec, with Day 4 breaks 1–3 + log, Day 3 break 4, Day 4 break 5, and the Days 7–10 quiz.
+- Day 8 (Thu 17 Dec): React frontend (Vite, port 5173): register/login, access token in memory, refresh on 401, provider dashboard.
+- Day 10 deploy must: `app.set('trust proxy', 1)` (rate limit sees real IPs), cookie sameSite/secure for two domains, CLIENT_ORIGIN = the Vercel URL.

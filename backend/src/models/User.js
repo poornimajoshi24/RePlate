@@ -1,8 +1,11 @@
 import mongoose from 'mongoose';
 
-// Who can use RePlate. ADMIN comes later (Day 7, RBAC); nobody can sign up as admin.
-export const ROLES = Object.freeze({ PROVIDER: 'PROVIDER', NGO: 'NGO' });
-export const USER_ROLES = Object.values(ROLES);
+// Who can use RePlate.
+// ADMIN (Day 7) exists in the database, but nobody can SIGN UP as admin: an existing
+// account is promoted from the server with `npm run make-admin -- <email>`.
+export const ROLES = Object.freeze({ PROVIDER: 'PROVIDER', NGO: 'NGO', ADMIN: 'ADMIN' });
+export const USER_ROLES = Object.values(ROLES); // every role a user document may have
+export const SIGNUP_ROLES = [ROLES.PROVIDER, ROLES.NGO]; // the only roles /register accepts
 
 const userSchema = new mongoose.Schema(
   {

@@ -1,4 +1,5 @@
 import Listing, { LISTING_UNITS } from '../models/Listing.js';
+import { ROLES } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import {
   STATUS,
@@ -98,7 +99,7 @@ export async function createListing({ foodName, quantity, unit, expiresAt } = {}
 
 const EDITABLE_FIELDS = ['foodName', 'quantity', 'unit', 'expiresAt'];
 
-export async function updateListing(id, body = {}) {
+export async function updateListing(id, body = {}, user) {
   // Same idea as create: copy only allowed fields. `status` is NOT editable here;
   // status changes only through lifecycle actions like claim and cancel.
   const updates = {};
@@ -111,10 +112,10 @@ export async function updateListing(id, body = {}) {
 
   await expireOverdueListings();
 
-  // "Find it AND check it's still AVAILABLE AND update it" as ONE database operation,
-  // so nobody can claim it between our check and our write.
+  // "Find it AND check it's mine AND check it's still AVAILABLE AND update it" as ONE
+  // database operation (Day 7 added `provider` to the filter = the OWNERSHIP check).
   const updated = await Listing.findOneAndUpdate(
-    { _id: id, status: STATUS.AVAILABLE },
+    { _id: id, provider: user._id, status: STATUS.AVAILABLE },
     { $set: updates },
     { returnDocument: 'after', runValidators: true } // return the AFTER version; apply schema rules to updates too
   );
@@ -122,8 +123,39 @@ export async function updateListing(id, body = {}) {
 
   // It didn't match: find out WHY so the client gets the right status code.
   const existing = await Listing.findById(id);
-  if (!existing) throw new AppError('Listing not found', 404);
+  explainMiss(existing, user);
   throw new AppError(`Only AVAILABLE listings can be edited (this one is ${existing.status})`, 409);
+}
+
+// ─── Ownership (Day 7) ──────────────────────────────────────────────────────
+//
+// restrictTo('PROVIDER') only says "you are A provider". It does not say "you are THE
+// provider who posted this". Without this check, provider B could edit or cancel provider A's
+// food just by knowing its id. That bug has a name: IDOR (Insecure Direct Object Reference),
+// part of "Broken Access Control", number 1 in the OWASP Top 10.
+//
+// We don't do "read listing -> compare owner -> write" (that is check-then-act again, Day 3).
+// The owner goes INTO the atomic filter. When nothing matches, explainMiss() only picks the
+// error message, in this order:
+//   404 the listing doesn't exist
+//   403 it exists, but it isn't yours
+//   (409 it is yours, but its status doesn't allow this -> the caller throws it)
+
+function isAdmin(user) {
+  return user.role === ROLES.ADMIN;
+}
+
+// The extra filter that limits a write to listings this user may touch.
+// An admin may act on any listing, so they get no owner filter.
+function ownerFilter(user) {
+  return isAdmin(user) ? {} : { provider: user._id };
+}
+
+function explainMiss(existing, user) {
+  if (!existing) throw new AppError('Listing not found', 404);
+  if (!isAdmin(user) && !existing.provider.equals(user._id)) {
+    throw new AppError('Forbidden: this listing belongs to another provider', 403);
+  }
 }
 
 // ─── Lifecycle actions (Day 3) ──────────────────────────────────────────────
@@ -139,12 +171,13 @@ export async function updateListing(id, body = {}) {
 // together, the first one changes the status, and for the other 9 the filter no longer matches.
 // So exactly one wins. No locks, no transactions needed for a single document.
 
-async function changeStatusAtomically(id, to, action, extraFields = {}) {
+// `extraFilter` (Day 7) narrows WHO may do it, e.g. { provider: user._id } for "owner only".
+async function changeStatusAtomically(id, to, action, { extraFields = {}, extraFilter = {}, user } = {}) {
   await expireOverdueListings();
 
   const updated = await Listing.findOneAndUpdate(
     // "Only if its CURRENT status is one that is allowed to move to `to`" (from the state machine)
-    { _id: id, status: { $in: statusesThatCanMoveTo(to) } },
+    { _id: id, status: { $in: statusesThatCanMoveTo(to) }, ...extraFilter },
     { $set: { status: to, ...extraFields } },
     { returnDocument: 'after', runValidators: true }
   );
@@ -153,6 +186,7 @@ async function changeStatusAtomically(id, to, action, extraFields = {}) {
   // No match. Find out WHY, only to send the right error. This second read decides nothing.
   const existing = await Listing.findById(id);
   if (!existing) throw new AppError('Listing not found', 404);
+  if (Object.keys(extraFilter).length > 0) explainMiss(existing, user); // 403 if not yours
   if (!canTransition(existing.status, to)) {
     throw new AppError(`Cannot ${action}: this listing is ${existing.status}`, 409);
   }
@@ -163,11 +197,15 @@ async function changeStatusAtomically(id, to, action, extraFields = {}) {
 export async function claimListing(id, user) {
   // Day 3: the client TYPED a name in the body ({ claimedBy: "Robin Hood Army" }), so anyone
   // could claim as anyone. Day 5: the claimer is whoever the token says, and the body is ignored.
-  return changeStatusAtomically(id, STATUS.CLAIMED, 'claim', { claimedBy: user._id, claimedAt: new Date() });
+  // Day 7: only NGO accounts reach this line (restrictTo('NGO') on the route).
+  return changeStatusAtomically(id, STATUS.CLAIMED, 'claim', {
+    extraFields: { claimedBy: user._id, claimedAt: new Date() },
+  });
 }
 
-export async function cancelListing(id) {
+export async function cancelListing(id, user) {
   // Day 2 version was read -> check -> save (same race as claim: an NGO could claim
   // between our read and our save, and the cancel would silently undo their claim).
-  return changeStatusAtomically(id, STATUS.CANCELLED, 'cancel');
+  // Day 7: only the provider who posted it (or an admin) may cancel it.
+  return changeStatusAtomically(id, STATUS.CANCELLED, 'cancel', { extraFilter: ownerFilter(user), user });
 }

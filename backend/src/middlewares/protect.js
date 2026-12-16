@@ -4,7 +4,7 @@ import { verifyToken } from '../utils/jwt.js';
 
 // AUTHENTICATION = "who are you?". Runs BEFORE the controller on protected routes.
 // Valid token -> req.user is set and next() runs the controller. Otherwise -> 401.
-// (AUTHORIZATION = "are you ALLOWED to do this?" comes on Day 7: roles + ownership.)
+// AUTHORIZATION = "are you ALLOWED to do this?" -> restrictTo.js (role) + the service (ownership).
 export async function protect(req, res, next) {
   // Expected header:  Authorization: Bearer eyJhbGciOi...
   const header = req.headers.authorization ?? '';

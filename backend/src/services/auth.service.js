@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import User, { USER_ROLES } from '../models/User.js';
+import User, { SIGNUP_ROLES } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { issueTokens } from './token.service.js';
 
@@ -17,8 +17,8 @@ export async function register(body = {}) {
     throw new AppError(`password must be at least ${MIN_PASSWORD_LENGTH} characters`, 400);
   }
   // Role is whitelisted so nobody can send { role: 'ADMIN' } and promote themselves.
-  if (!USER_ROLES.includes(role)) {
-    throw new AppError(`role must be one of: ${USER_ROLES.join(', ')}`, 400);
+  if (!SIGNUP_ROLES.includes(role)) {
+    throw new AppError(`role must be one of: ${SIGNUP_ROLES.join(', ')}`, 400);
   }
 
   // bcrypt adds a random SALT to every password before hashing, so two users with the

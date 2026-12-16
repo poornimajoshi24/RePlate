@@ -30,6 +30,11 @@ export function errorHandler(err, req, res, next) {
     return res.status(400).json({ success: false, message: 'Malformed JSON body' });
   }
 
+  // Body bigger than the express.json limit (Day 7) -> 413 Payload Too Large
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ success: false, message: 'Request body too large' });
+  }
+
   // Anything else is OUR bug: log the details, but never leak them to the client.
   console.error(err);
   res.status(500).json({ success: false, message: 'Internal server error' });

@@ -21,12 +21,12 @@ export async function createListing(req, res) {
 }
 
 export async function updateListing(req, res) {
-  const listing = await listingService.updateListing(req.params.id, req.body);
+  const listing = await listingService.updateListing(req.params.id, req.body, req.user);
   res.status(200).json({ success: true, data: listing });
 }
 
 export async function cancelListing(req, res) {
-  const listing = await listingService.cancelListing(req.params.id);
+  const listing = await listingService.cancelListing(req.params.id, req.user);
   res.status(200).json({ success: true, data: listing });
 }
 
